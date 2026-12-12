@@ -42,6 +42,7 @@ describe("aldar area classification", () => {
     expect(areaForProject("yas-park-gate")).toBe<AreaKey>("yas-island");
     expect(areaForProject("yas-park-place")).toBe<AreaKey>("yas-island");
     expect(areaForProject("rise-by-athlon-1")).toBe<AreaKey>("dubai");
+    expect(areaForProject("the-grounds")).toBe<AreaKey>("dubai");
     expect(areaForProject("al-ghadeer-gardens")).toBe<AreaKey>("al-ghadeer");
     // Nouran Living is physically Saadiyat even though it ships in aldar_other
     expect(areaForProject("nouran-living")).toBe<AreaKey>("saadiyat");
@@ -49,6 +50,7 @@ describe("aldar area classification", () => {
 
   it("falls back to 'other' for unknown slugs", () => {
     expect(areaForProject("some-brand-new-project")).toBe<AreaKey>("other");
+    expect(areaForProject("the-grounds-annex")).toBe<AreaKey>("other");
   });
 
   it("orders areas by their configured display order", () => {

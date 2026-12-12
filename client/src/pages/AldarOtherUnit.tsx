@@ -181,6 +181,11 @@ function Inner() {
                 Current World of Aldar source state: <span className="font-medium text-foreground">{unit.source_unit_status}</span>{unit.source_captured_at ? ` · checked ${new Date(unit.source_captured_at).toLocaleString()}` : ""}. This is distinct from NAS resale availability.
               </p>
             )}
+            {project.slug === "the-grounds" && unit.price_aed == null && unit.source_action === "CALLBACK_ONLY" && (
+              <p className="mt-3 rounded-md border border-sky-500/25 bg-sky-500/5 p-3 text-sm">
+                Selling price not published by Aldar. The public API requests a callback only. Reservation amount: AED {fmtAed(unit.reservation_amount)} — not a selling price.
+              </p>
+            )}
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
               <KeyFact
                 label="Original price (without add-ons)"

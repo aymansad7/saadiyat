@@ -1250,3 +1250,13 @@
 - [x] Added a guarded first-import tool refusing existing-project replacement, and a verified official project fallback while exact public unit routes are unavailable.
 - [x] Verified Master router results for project, all buildings and exact studio, brochure storage redirect and official project redirect. Browser remains access-protected; initial screenshot tool captured loading states, not a verified loaded layout.
 - [x] Validation: git diff check, TypeScript and complete Vitest suite passed — 93 files / 480 tests.
+
+### The Grounds / Arden 1 — Official API Import (12 Dec 2026)
+- [x] Captured all 796 official units under Dubai → The Grounds → Arden 1: 728 Plex Houses/Townhouses and 68 Twin Villas; 484 three-bedroom and 312 four-bedroom homes.
+- [x] Retained the original API order by default, including after filtering; other projects' defaults remain unchanged. Verified all 796 public unit-detail responses and exact unitSearch links, distinguishing overlapping TH/SV numbers.
+- [x] All 796 source states are Available; NAS operational status remains null. Selling prices are unpublished: public detail API is CALLBACK_ONLY with AED100,000 reservation amount only. No reservation, placeholder or estimated amount was used as a selling price.
+- [x] Applied guarded scoped initial sync run6720001: 796 additions, zero removals, zero inferred sold events, no existing listing/owner/grant changes. Persisted the phase in the baseline; all37 previous project objects are unchanged. Preserved unrelated project positions in the Ghadeer generator.
+- [x] Added Dubai classification, phase navigation, source-order sorting, source-state clarification, unpublished-price notices, exact searchable deep links and regression tests. Existing Master-only inventory protection is unchanged.
+- [x] Privately archived original HTML, API order, all detail/link responses, normalized project and summary to the approved OneDrive snapshot folder; no public share links created.
+- [x] Restored current platform-managed Preview without reinitialization; added the source-derived route manifest and existing brand logo metadata.
+- [x] Verified read-only live router results, exact official-link HTTP302 redirect, access rejection, Preview HTTP200, TypeScript and production build. All99 Vitest files /502 tests passed against an isolated test database. Authenticated visual layout remains unverified behind the existing login gate.

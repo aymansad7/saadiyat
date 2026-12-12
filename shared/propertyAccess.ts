@@ -140,7 +140,7 @@ export function getPropertyScope(projectKey: string): PropertyScope {
   if (projectKey.includes("yas") || projectKey.includes("noya")) {
     return { areaKey: "yas-island", projectKey };
   }
-  if (projectKey.includes("dubai") || projectKey.includes("athlon")) {
+  if (projectKey === "the-grounds" || projectKey.includes("dubai") || projectKey.includes("athlon")) {
     return { areaKey: "dubai", projectKey };
   }
   if (projectKey.includes("fahid")) {

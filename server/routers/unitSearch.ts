@@ -194,7 +194,7 @@ function loadAllUnits(): ScopedSearchableUnit[] {
         buildings: {
           slug: string;
           name: string;
-          units: { unit_name: string | null; status: string | null; price_aed: number | null; bedrooms: string | null; unit_type: string | null; plot_area_sqm?: number | null; total_area_sqm?: number | null; saleable_area_sqm?: number | null }[];
+          units: { unit_name: string | null; status: string | null; source_unit_status?: string | null; price_aed: number | null; bedrooms: string | null; unit_type: string | null; plot_area_sqm?: number | null; total_area_sqm?: number | null; saleable_area_sqm?: number | null }[];
         }[];
       }[];
     };
@@ -210,7 +210,7 @@ function loadAllUnits(): ScopedSearchableUnit[] {
             buildingName: b.name,
             buildingSlug: b.slug,
             dataset: "other",
-            status: u.status,
+            status: p.slug === "the-grounds" ? u.source_unit_status ?? u.status : u.status,
             priceAed: u.price_aed,
             bedrooms: u.bedrooms,
             unitType: u.unit_type,

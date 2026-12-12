@@ -1,0 +1,160 @@
+{
+  "routes": [
+    {
+      "path": "/"
+    },
+    {
+      "path": "/available-units"
+    },
+    {
+      "path": "/availability"
+    },
+    {
+      "path": "/map"
+    },
+    {
+      "path": "/maps"
+    },
+    {
+      "path": "/nudra"
+    },
+    {
+      "path": "/private-owners-vip"
+    },
+    {
+      "path": "/building-plots-sdw4"
+    },
+    {
+      "path": "/saadiyat-reserve"
+    },
+    {
+      "path": "/four-seasons"
+    },
+    {
+      "path": "/presentation"
+    },
+    {
+      "path": "/lagoons-hidden-sl9"
+    },
+    {
+      "path": "/lagoons-hidden-sl10"
+    },
+    {
+      "path": "/lagoons-sl13"
+    },
+    {
+      "path": "/st-regis"
+    },
+    {
+      "path": "/st-regis/villa/:id"
+    },
+    {
+      "path": "/jawaher"
+    },
+    {
+      "path": "/jawaher/plot/:plotId"
+    },
+    {
+      "path": "/community/:slug"
+    },
+    {
+      "path": "/hidd-al-saadiyat"
+    },
+    {
+      "path": "/saadiyat-beach-villas"
+    },
+    {
+      "path": "/saadiyat-lagoons"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl2"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl3"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl4"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl5"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl7"
+    },
+    {
+      "path": "/saadiyat-lagoons/sl8"
+    },
+    {
+      "path": "/saadiyat-lagoons/:cluster/:unit"
+    },
+    {
+      "path": "/saadiyat-lagoons/:cluster"
+    },
+    {
+      "path": "/documents"
+    },
+    {
+      "path": "/aldar-saadiyat"
+    },
+    {
+      "path": "/aldar-saadiyat/:project/:building/:unit"
+    },
+    {
+      "path": "/aldar-saadiyat/:project/:building"
+    },
+    {
+      "path": "/aldar-saadiyat/:project"
+    },
+    {
+      "path": "/aldar-other"
+    },
+    {
+      "path": "/aldar-other/:project/:building/:unit"
+    },
+    {
+      "path": "/aldar-other/:project/:building"
+    },
+    {
+      "path": "/aldar-other/:project"
+    },
+    {
+      "path": "/non-aldar-projects/:project/:sourceId"
+    },
+    {
+      "path": "/non-aldar-projects/:project"
+    },
+    {
+      "path": "/non-aldar-projects"
+    },
+    {
+      "path": "/penthouses"
+    },
+    {
+      "path": "/resale"
+    },
+    {
+      "path": "/resale-search"
+    },
+    {
+      "path": "/admin"
+    },
+    {
+      "path": "/admin/availability"
+    },
+    {
+      "path": "/admin/listings"
+    },
+    {
+      "path": "/admin/access"
+    },
+    {
+      "path": "/admin/inventory-history"
+    },
+    {
+      "path": "/admin/documents"
+    },
+    {
+      "path": "/admin/owners"
+    }
+  ]
+}

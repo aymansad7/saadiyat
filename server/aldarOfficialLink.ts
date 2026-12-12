@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
 import { getSaadiyatDataset } from "./routers/aldarSaadiyat";
+import { getDataset as getOtherDataset } from "./routers/aldarOther";
+import { ARDEN1_ROUTE, officialArdenUnitUrl } from "./theGroundsArdenOfficialCapture";
 
 const ALDAR_HOST = "world.aldar.com";
 const TIMEOUT_MS = 12_000;
@@ -72,6 +74,12 @@ function verifiedSeiSourceLocator(unitName: string) {
 function currentAldarUnitUrl(projectSlug: string | null | undefined, unitName: string) {
   const project = (projectSlug || "").trim().toLowerCase();
   const unit = unitName.trim();
+  if (project === "the-grounds") {
+    const stored = getOtherDataset().projects.find(p => p.slug === "the-grounds")?.buildings
+      .flatMap(b => b.units).find(u => u.unit_name === unit);
+    const expected = officialArdenUnitUrl(unit);
+    return stored && expected && stored.aldar_link === expected ? expected : null;
+  }
   if (WITHDRAWN_CURRENT_UNIT_KEYS.has(`${project}:${unit.toLowerCase()}`)) return null;
   let path: string | null = null;
   let code: string | null = null;
@@ -235,6 +243,8 @@ export function getOfficialAldarProjectFallbackUrl(
   projectSlug: string | null | undefined,
   rawUrl?: string | null,
 ) {
+  // Preserve the verified nested Arden phase instead of truncating to The Grounds.
+  if ((projectSlug ?? "").trim().toLowerCase() === "the-grounds") return ARDEN1_ROUTE;
   if (rawUrl) {
     try {
       const url = new URL(rawUrl);
@@ -277,6 +287,7 @@ export function getExactOfficialAldarUnitUrl(
     }
   }
   const current = currentAldarUnitUrl(projectSlug, unitName);
+  if ((projectSlug || "").trim().toLowerCase() === "the-grounds" && !current) return null;
   if (current) {
     if (!rawUrl || isCurrentVerifiedAldarUnitUrl(rawUrl, unitName, projectSlug) || isLegacyExactAldarUnitUrl(rawUrl, unitName)) {
       return current;

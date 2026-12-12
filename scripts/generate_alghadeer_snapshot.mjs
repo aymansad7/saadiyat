@@ -264,10 +264,11 @@ async function buildOfficialProjects() {
 
 const baseline = JSON.parse(await readFile(targetPath, "utf8"));
 const officialProjects = await buildOfficialProjects();
-const replaceSlugs = new Set(officialProjects.map(project => project.slug));
+const replacements = new Map(officialProjects.map(project => [project.slug, project]));
+const existingSlugs = new Set(baseline.projects.map(project => project.slug));
 const projects = [
-  ...baseline.projects.filter(project => !replaceSlugs.has(project.slug)),
-  ...officialProjects,
+  ...baseline.projects.map(project => replacements.get(project.slug) ?? project),
+  ...officialProjects.filter(project => !existingSlugs.has(project.slug)),
 ];
 const next = {
   ...baseline,

@@ -88,6 +88,7 @@ const PROJECT_AREA: Record<string, AreaKey> = {
   "rosso-bay-residences": "ras-al-khaimah",
 
   // --- Dubai ---
+  "the-grounds": "dubai",
   // --- Fahid Island ---
   "fahidbeachterraces": "fahid-island",
   "thebeachhouse": "fahid-island",

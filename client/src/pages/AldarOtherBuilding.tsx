@@ -37,6 +37,53 @@ import { formatArea, isWithinAreaRange, matchesAreaQuery, type AreaUnit } from "
 import AldarOfficialUnitLink from "@/components/AldarOfficialUnitLink";
 import { UnitPriceMetrics } from "@/components/UnitPriceMetrics";
 
+export type AldarOtherUnitSort = "source" | "price_asc" | "price_desc" | "area_asc" | "area_desc" | "unit";
+
+type SortableOtherUnit = {
+  unit_name: string | null;
+  status: string | null;
+  source_unit_status?: string | null;
+  price_aed: number | null;
+  plot_area_sqm: number | null;
+  total_area_sqm: number | null;
+  saleable_area_sqm: number | null;
+};
+
+export function defaultAldarOtherUnitSort(sourceOrder?: string | null): AldarOtherUnitSort {
+  return sourceOrder === "api" ? "source" : "unit";
+}
+
+export function sortAldarOtherUnits<T extends SortableOtherUnit>(units: readonly T[], sort: AldarOtherUnitSort): T[] {
+  const list = units.slice();
+  // Filtering preserves the API's global phase order: never regroup by section,
+  // status, or unit number in source mode.
+  if (sort === "source") return list;
+
+  const statusOrder: Record<string, number> = {
+    available: 0,
+    new: 1,
+    reserved: 2,
+    booked: 3,
+    blocked: 4,
+    other: 5,
+    sold: 6,
+  };
+  const statusRank = (u: T) => statusOrder[statusBucket(u.source_unit_status ?? u.status)] ?? 9;
+
+  return list.sort((a, b) => {
+    if (sort === "area_asc" || sort === "area_desc") {
+      const areaA = a.plot_area_sqm ?? a.total_area_sqm ?? a.saleable_area_sqm ?? Infinity;
+      const areaB = b.plot_area_sqm ?? b.total_area_sqm ?? b.saleable_area_sqm ?? Infinity;
+      return sort === "area_asc" ? areaA - areaB : areaB - areaA;
+    }
+    const sd = statusRank(a) - statusRank(b);
+    if (sd !== 0) return sd;
+    if (sort === "price_asc") return (a.price_aed ?? Infinity) - (b.price_aed ?? Infinity);
+    if (sort === "price_desc") return (b.price_aed ?? -Infinity) - (a.price_aed ?? -Infinity);
+    return String(a.unit_name).localeCompare(String(b.unit_name), undefined, { numeric: true });
+  });
+}
+
 function Inner() {
   const { project: projectSlug, building: buildingSlug } = useParams<{
     project: string;
@@ -45,7 +92,7 @@ function Inner() {
 
   const [liveOnly, setLiveOnly] = useState(false);
   const [bedroomFilter, setBedroomFilter] = useState<string>("all");
-  const [sort, setSort] = useState<"price_asc" | "price_desc" | "area_asc" | "area_desc" | "unit">("unit");
+  const [selectedSort, setSort] = useState<AldarOtherUnitSort | null>(null);
   const [query, setQuery] = useState("");
   const [showOwners, setShowOwners] = useState(false);
   const [areaUnit, setAreaUnit] = useState<AreaUnit>("sqm");
@@ -63,6 +110,10 @@ function Inner() {
 
   const allUnits = building.data?.units ?? [];
   const displayStatus = (unit: typeof allUnits[number]) => unit.source_unit_status ?? unit.status;
+  const sort = selectedSort ?? defaultAldarOtherUnitSort(building.data?.project.source_order);
+  const sourceOrdered = building.data?.project.source_order === "api";
+  const communityName = building.data?.project.community_name ?? building.data?.project.name;
+  const location = building.data?.project.area === "dubai" ? "Dubai" : "Other";
 
   // Bulk-fetch villa-listing rows for every unit in this building.
   const listingPrefix =
@@ -96,46 +147,7 @@ function Inner() {
     if (bedroomFilter !== "all")
       list = list.filter(u => String(u.bedrooms) === bedroomFilter);
 
-    const statusOrder: Record<string, number> = {
-      available: 0,
-      new: 1,
-      reserved: 2,
-      booked: 3,
-      blocked: 4,
-      other: 5,
-      sold: 6,
-    };
-    const statusRank = (u: typeof allUnits[number]) =>
-      statusOrder[statusBucket(displayStatus(u))] ?? 9;
-
-    if (sort === "price_asc") {
-      list.sort((a, b) => {
-        const sd = statusRank(a) - statusRank(b);
-        if (sd !== 0) return sd;
-        return (a.price_aed ?? Infinity) - (b.price_aed ?? Infinity);
-      });
-    } else if (sort === "price_desc") {
-      list.sort((a, b) => {
-        const sd = statusRank(a) - statusRank(b);
-        if (sd !== 0) return sd;
-        return (b.price_aed ?? -Infinity) - (a.price_aed ?? -Infinity);
-      });
-    } else if (sort === "area_asc" || sort === "area_desc") {
-      list.sort((a, b) => {
-        const areaA = a.plot_area_sqm ?? a.total_area_sqm ?? a.saleable_area_sqm ?? Infinity;
-        const areaB = b.plot_area_sqm ?? b.total_area_sqm ?? b.saleable_area_sqm ?? Infinity;
-        return sort === "area_asc" ? areaA - areaB : areaB - areaA;
-      });
-    } else {
-      list.sort((a, b) => {
-        const sd = statusRank(a) - statusRank(b);
-        if (sd !== 0) return sd;
-        return String(a.unit_name).localeCompare(String(b.unit_name), undefined, {
-          numeric: true,
-        });
-      });
-    }
-    return list;
+    return sortAldarOtherUnits(list, sort);
   }, [allUnits, liveOnly, bedroomFilter, sort, query, areaUnit, areaMin, areaMax]);
 
   const totalLive = useMemo(
@@ -152,7 +164,7 @@ function Inner() {
       <SiteHeader
         subTitle={
           building.data
-            ? `${building.data.project.name} · ${building.data.name}`
+            ? `${communityName}${sourceOrdered ? " > " : " · "}${building.data.name}`
             : "Aldar · Other"
         }
         back={{
@@ -164,7 +176,7 @@ function Inner() {
         <div className="container py-8 sm:py-10">
           <div className="flex items-center gap-2 mb-2 text-[0.7rem] uppercase tracking-[0.22em] font-mono text-rose-600 dark:text-rose-300">
             <Lock className="h-3.5 w-3.5" />
-            Master-only · {building.data?.project.name ?? "Aldar · Other"}
+            Master-only · Aldar · {location} · {communityName ?? "Project"}
           </div>
           <h1 className="font-display text-4xl sm:text-[3rem] leading-tight text-foreground">
             {building.isLoading ? (
@@ -183,6 +195,16 @@ function Inner() {
               </div>
               <div className="mt-4">
                 <AldarStatusPills breakdown={building.data.breakdown} size="sm" />
+                {sourceOrdered && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Aldar source status is separate from NAS resale availability. Official API order is retained unless you choose another sort.
+                  </p>
+                )}
+                {projectSlug === "the-grounds" && allUnits.length > 0 && allUnits.every(u => u.price_aed == null) && (
+                  <p className="mt-3 rounded-md border border-sky-500/25 bg-sky-500/5 p-3 text-sm text-foreground">
+                    Selling prices not published by Aldar. Request-callback and reservation amounts are not unit selling prices.
+                  </p>
+                )}
               </div>
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2">
@@ -206,7 +228,7 @@ function Inner() {
                 <label className="inline-flex items-center gap-2 text-sm">
                   <Switch checked={liveOnly} onCheckedChange={setLiveOnly} />
                   <span className="text-muted-foreground">
-                    Live inventory only ({totalLive})
+                    {sourceOrdered ? "Source-active only" : "Live inventory only"} ({totalLive})
                   </span>
                 </label>
                 {bedroomOptions.length > 1 && (
@@ -230,6 +252,7 @@ function Inner() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="source">Sort: Official API order</SelectItem>
                     <SelectItem value="unit">Sort: Unit number</SelectItem>
                     <SelectItem value="price_asc">Sort: Price ↑</SelectItem>
                     <SelectItem value="price_desc">Sort: Price ↓</SelectItem>

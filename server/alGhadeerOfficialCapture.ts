@@ -66,7 +66,7 @@ function decodeObjectAt(raw: string, start: number): unknown | null {
   return null;
 }
 
-export function extractAllOfficialWorldAldarUnits(html: string): OfficialRawUnit[] {
+export function extractAllOfficialWorldAldarUnits(html: string, options: { preserveSourceOrder?: boolean } = {}): OfficialRawUnit[] {
   const decoded = unescapeHtml(html);
   const units = new Map<string, OfficialRawUnit>();
   let cursor = 0;
@@ -79,7 +79,8 @@ export function extractAllOfficialWorldAldarUnits(html: string): OfficialRawUnit
     const unitNumber = text((candidate as OfficialRawUnit).unitNumber);
     if (unitNumber) units.set(unitNumber, candidate as OfficialRawUnit);
   }
-  return Array.from(units.values()).sort((left, right) => String(left.unitNumber).localeCompare(String(right.unitNumber)));
+  const records = Array.from(units.values());
+  return options.preserveSourceOrder ? records : records.sort((left, right) => String(left.unitNumber).localeCompare(String(right.unitNumber)));
 }
 
 export function extractOfficialWorldAldarUnits(html: string, prefix: string): OfficialRawUnit[] {

@@ -34,6 +34,10 @@ function Inner() {
     [project.data],
   );
 
+  const location = project.data?.area === "dubai" ? "Dubai" : "Other";
+  const sourceOrdered = project.data?.source_order === "api";
+  const communityName = project.data?.community_name ?? project.data?.name;
+
   // Aggregate project-level breakdown by summing buildings
   const projectBreakdown = useMemo(() => {
     const acc = {
@@ -63,7 +67,7 @@ function Inner() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader
         subTitle={
-          project.data ? `Aldar · ${project.data.name}` : "Aldar · Other"
+          project.data ? `Aldar · ${location} · ${project.data.name}` : "Aldar · Other"
         }
         back={{ href: "/aldar-other", label: "All Other projects" }}
       />
@@ -71,7 +75,7 @@ function Inner() {
         <div className="container py-8 sm:py-10">
           <div className="flex items-center gap-2 mb-2 text-[0.7rem] uppercase tracking-[0.22em] font-mono text-rose-600 dark:text-rose-300">
             <Lock className="h-3.5 w-3.5" />
-            Master-only · Aldar · Other
+            Master-only · Aldar · {location}
           </div>
           <h1 className="font-display text-4xl sm:text-[3rem] leading-tight text-foreground">
             {project.isLoading ? <Skeleton className="h-10 w-72" /> : project.data?.name}
@@ -81,13 +85,23 @@ function Inner() {
               <div className="mt-3 flex flex-wrap items-center gap-4 text-[0.78rem] font-mono uppercase tracking-[0.18em] text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Building2 className="h-3.5 w-3.5" />
-                  {project.data.building_count} buildings
+                  {project.data.building_count} {sourceOrdered ? "phase" : "buildings"}
                 </span>
                 <span>·</span>
                 <span className="num-display">{project.data.unit_count} units</span>
               </div>
               <div className="mt-4">
               <AldarStatusPills breakdown={projectBreakdown} size="sm" />
+              {sourceOrdered && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Aldar source status is separate from NAS resale availability. Units retain their official API order within each phase.
+                </p>
+              )}
+              {project.data.slug === "the-grounds" && project.data.buildings.every(b => b.price_min == null) && (
+                <p className="mt-3 rounded-md border border-sky-500/25 bg-sky-500/5 p-3 text-sm text-foreground">
+                  Selling prices are not published in the current public Aldar API. The source returns request-callback details only; the AED 100,000 reservation amount is not a selling price.
+                </p>
+              )}
               </div>
               {project.data.published_starting_prices && (
                 <div className="mt-5 rounded-md border border-sky-500/25 bg-sky-500/5 p-4">
@@ -180,11 +194,11 @@ function Inner() {
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.22em] font-mono text-rose-600 dark:text-rose-300">
-                      <Building2 className="h-3 w-3" /> Building
+                      <Building2 className="h-3 w-3" /> {sourceOrdered ? "Phase" : "Building"}
                     </div>
                     {b.breakdown.available > 0 ? (
                       <span className="text-[0.65rem] font-mono uppercase tracking-[0.18em] border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-sm">
-                        {b.breakdown.available} available
+                        {b.breakdown.available} {sourceOrdered ? "source available" : "available"}
                       </span>
                     ) : b.live_count > 0 ? (
                       <span className="text-[0.65rem] font-mono uppercase tracking-[0.18em] border border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2 py-0.5 rounded-sm">
@@ -197,7 +211,7 @@ function Inner() {
                     )}
                   </div>
                   <h2 className="font-display text-xl text-foreground group-hover:text-primary transition-colors">
-                    {b.name}
+                    {sourceOrdered ? `${communityName} > ${b.name}` : b.name}
                   </h2>
                   <div className="mt-2 text-[0.72rem] font-mono uppercase tracking-[0.18em] text-muted-foreground num-display">
                     {b.unit_count} units

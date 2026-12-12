@@ -56,6 +56,10 @@ export type AldarOtherUnit = {
   source_captured_at?: string | null;
   /** Original World of Aldar cluster route used for this captured source row. */
   source_route?: string | null;
+  /** Public source action, not a selling price or NAS availability. */
+  source_action?: string | null;
+  source_sequence?: number | null;
+  source_plex?: string | null;
 };
 
 export type AldarOtherBuilding = {
@@ -81,10 +85,17 @@ export type OfficialStartingPrices = {
   prices: OfficialStartingPrice[];
 };
 
-export type AldarOtherProject = {
+export type AldarOtherProjectSourceMetadata = {
+  /** Preserve the API array order across the entire phase, not per section. */
+  source_order?: "api" | null;
+  source_route?: string | null;
+  community_name?: string | null;
+};
+
+export type AldarOtherProject = AldarOtherProjectSourceMetadata & {
   slug: string;
   name: string;
-  area: "other";
+  area: AreaKey;
   source_file: string;
   unit_count: number;
   available_count: number;
@@ -362,6 +373,10 @@ export const aldarOtherRouter = router({
       return {
         slug: p.slug,
         name: p.name,
+        area: areaForProject(p.slug),
+        source_order: p.source_order ?? null,
+        source_route: p.source_route ?? null,
+        community_name: p.community_name ?? null,
         source_file: p.source_file,
         published_starting_prices: p.published_starting_prices ?? null,
         unit_count: p.unit_count,
@@ -398,7 +413,14 @@ export const aldarOtherRouter = router({
       const b = p.buildings.find(bb => bb.slug === input.buildingSlug);
       if (!b) throw new TRPCError({ code: "NOT_FOUND", message: "Building not found" });
       return {
-        project: { slug: p.slug, name: p.name },
+        project: {
+          slug: p.slug,
+          name: p.name,
+          area: areaForProject(p.slug),
+          source_order: p.source_order ?? null,
+          source_route: p.source_route ?? null,
+          community_name: p.community_name ?? null,
+        },
         slug: b.slug,
         name: b.name,
         unit_count: b.unit_count,
