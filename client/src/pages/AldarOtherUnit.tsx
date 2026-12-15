@@ -27,6 +27,7 @@ import {
 } from "@/components/ListingControls";
 import { isPenthousePresentationUnit } from "@/data/penthousePresentation";
 import PenthousePresentation from "@/components/PenthousePresentation";
+import { isGroundsGenericSourceAvailability, operationalStatusForPresentation, presentationStatusLabel } from "@/lib/groundsPresentation";
 
 function Inner() {
   const params = useParams<{ project: string; building: string; unit: string }>();
@@ -101,7 +102,8 @@ function Inner() {
   }
 
   const { project, building, unit } = ctxq.data;
-  const displayStatus = unit.source_unit_status ?? unit.status;
+  const displayStatus = operationalStatusForPresentation({ projectSlug: project.slug, status: unit.status, source_unit_status: unit.source_unit_status, source_status_is_generic: unit.source_status_is_generic });
+  const displayedStatusLabel = presentationStatusLabel({ projectSlug: project.slug, status: unit.status, source_unit_status: unit.source_unit_status, source_status_is_generic: unit.source_status_is_generic });
   const plans = unit.payment_plans ? parsePaymentPlans(unit.payment_plans) : [];
   const extendedUnit = unit as typeof unit & {
     price_per_sqm_aed?: number | null;
@@ -171,19 +173,19 @@ function Inner() {
               <h1 className="font-display text-4xl sm:text-[3.2rem] leading-none text-foreground">
                 Unit <span className="num-display">{shortUnitNumber(unit.unit_name)}</span>
               </h1>
-              <AldarStatusBadge status={displayStatus} />
+              <AldarStatusBadge status={displayedStatusLabel} />
             </div>
             <div className="mt-2 font-mono text-[0.72rem] uppercase tracking-[0.18em] text-muted-foreground">
               {unit.unit_name}
             </div>
             {unit.source_unit_status && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Current World of Aldar source state: <span className="font-medium text-foreground">{unit.source_unit_status}</span>{unit.source_captured_at ? ` · checked ${new Date(unit.source_captured_at).toLocaleString()}` : ""}. This is distinct from NAS resale availability.
+                Raw World of Aldar source label: <span className="font-medium text-foreground">{unit.source_unit_status}</span>{isGroundsGenericSourceAvailability({ projectSlug: project.slug, status: unit.status, source_unit_status: unit.source_unit_status, source_status_is_generic: unit.source_status_is_generic }) ? " · availability not confirmed" : ""}{unit.source_captured_at ? ` · checked ${new Date(unit.source_captured_at).toLocaleString()}` : ""}. This is distinct from NAS resale availability.
               </p>
             )}
-            {project.slug === "the-grounds" && unit.price_aed == null && unit.source_action === "CALLBACK_ONLY" && (
+            {project.slug === "the-grounds" && unit.price_aed == null && (
               <p className="mt-3 rounded-md border border-sky-500/25 bg-sky-500/5 p-3 text-sm">
-                Selling price not published by Aldar. The public API requests a callback only. Reservation amount: AED {fmtAed(unit.reservation_amount)} — not a selling price.
+                Selling price not published by Aldar. {unit.source_action === "RESERVE_NOW" ? "The public API enables a reservation only." : "The public API requests a callback only."} Reservation amount: AED {fmtAed(unit.reservation_amount)} — not a selling price.
               </p>
             )}
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -465,7 +467,7 @@ function Inner() {
             <Row label="Unit Category" value={unit.unit_category ?? "—"} />
             <Row label="Unit Model" value={unit.unit_model ?? "—"} />
             <Row label="Bedrooms" value={unit.bedrooms ?? "—"} />
-            <Row label="Status" value={unit.status ?? "—"} />
+            <Row label="Operational status" value={unit.status ?? "—"} />
             {unit.source_unit_status && (
               <Row label="Official captured unit state" value={unit.source_unit_status} />
             )}
@@ -494,6 +496,7 @@ function Inner() {
               }
             />
             <Row label="Plot Area" value={fmtArea(unit.plot_area_sqm)} />
+            <Row label="Garage Area" value={fmtArea(unit.garage_area_sqm)} />
             <Row label="Saleable Area" value={fmtArea(unit.saleable_area_sqm)} />
             <Row label="Total Area / BUA" value={fmtArea(unit.total_area_sqm)} />
             <Row label="Terrace Area" value={fmtArea(unit.terrace_area_sqm)} />
@@ -532,6 +535,25 @@ function Inner() {
               value={unit.darna_applicable == null ? "—" : unit.darna_applicable ? "Yes" : "No"}
             />
             <Row label="Features / Spec" value={unit.features_spec ?? "—"} />
+            <Row label="Source location ID" value={unit.source_location_id ?? "—"} mono />
+            <Row label="Source sequence" value={unit.source_sequence != null ? String(unit.source_sequence) : "—"} mono />
+            <Row label="Project sequence" value={unit.source_project_sequence != null ? String(unit.source_project_sequence) : "—"} mono />
+            <Row label="Source display name" value={unit.source_display_name ?? "—"} />
+            <Row label="Source plot type" value={unit.source_plot_type ?? "—"} />
+            <Row label="Source variant" value={[unit.source_variant_type, unit.source_variant_code].filter(Boolean).join(" · ") || "—"} />
+            <Row label="Source view area" value={unit.source_view_area ?? "—"} />
+            <Row label="Source scheme" value={unit.source_scheme ?? "—"} />
+            <Row label="Source property number" value={unit.source_property_number == null ? "—" : String(unit.source_property_number)} />
+            <Row label="Source furnished" value={typeof unit.source_furnished === "boolean" ? yesNo(unit.source_furnished) : unit.source_furnished ?? "—"} />
+            <Row label="Source payment plan" value={unit.source_payment_plan ?? "—"} />
+            {project.slug === "the-grounds" && <>
+              <Row label="Floorplan published in source" value={yesNo(unit.has_official_floorplan)} />
+              <Row label="Interior exploration published" value={yesNo(unit.has_official_interior)} />
+              <Row label="Unique view published" value={yesNo(unit.has_unique_view)} />
+              <Row label="Plex type code" value={unit.source_plex_code ?? "—"} />
+              <Row label="Source default floor" value={unit.source_default_floor ?? "—"} />
+              <Row label="Source orientation" value={unit.source_mirror ?? "—"} />
+            </>}
             <Row label="Digital sales" value={yesNo(extendedUnit.digital_sales)} />
             <Row label="Kiosk enabled" value={yesNo(extendedUnit.kiosk_enabled)} />
             <Row label="Furnishing eligible" value={yesNo(extendedUnit.eligible_for_furnishing)} />

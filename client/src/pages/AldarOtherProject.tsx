@@ -206,7 +206,7 @@ function Inner() {
                       </span>
                     ) : (
                       <span className="text-[0.65rem] font-mono uppercase tracking-[0.18em] border border-border bg-muted text-muted-foreground px-2 py-0.5 rounded-sm">
-                        No active inventory published
+                        Availability not confirmed
                       </span>
                     )}
                   </div>
@@ -216,6 +216,9 @@ function Inner() {
                   <div className="mt-2 text-[0.72rem] font-mono uppercase tracking-[0.18em] text-muted-foreground num-display">
                     {b.unit_count} units
                   </div>
+                  {b.source_phase_page_published === false && (
+                    <div className="mt-2 text-xs text-amber-700 dark:text-amber-300">Source data published · official phase page not yet published</div>
+                  )}
                   {(b.price_min != null || b.price_max != null) && (
                     <div className="mt-3 text-sm text-foreground num-display">
                       <span className="mr-2 text-[0.65rem] font-mono uppercase tracking-[0.18em] text-muted-foreground">Documented price</span>

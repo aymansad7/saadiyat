@@ -52,6 +52,27 @@ export type AldarOtherUnit = {
   project_field: string | null;
   /** Raw static explorer label; this is deliberately not an operational availability state. */
   source_unit_status?: string | null;
+  /** True when the source label is a generic capture label, not confirmed availability. */
+  source_status_is_generic?: boolean | null;
+  source_phase_page_published?: boolean | null;
+  source_location_id?: string | null;
+  source_project_sequence?: number | null;
+  garage_area_sqm?: number | null;
+  source_plot_type?: string | null;
+  source_variant_type?: string | null;
+  source_variant_code?: string | null;
+  source_display_name?: string | null;
+  source_view_area?: string | null;
+  source_scheme?: string | null;
+  source_property_number?: string | number | null;
+  source_furnished?: string | boolean | null;
+  source_payment_plan?: string | null;
+  has_official_floorplan?: boolean | null;
+  has_official_interior?: boolean | null;
+  has_unique_view?: boolean | null;
+  source_plex_code?: string | null;
+  source_default_floor?: string | null;
+  source_mirror?: string | null;
   /** ISO date of the manually captured official World of Aldar source. */
   source_captured_at?: string | null;
   /** Original World of Aldar cluster route used for this captured source row. */
@@ -68,6 +89,8 @@ export type AldarOtherBuilding = {
   unit_count: number;
   available_count: number;
   units: AldarOtherUnit[];
+  source_phase_page_published?: boolean | null;
+  source_route?: string | null;
 };
 
 export type OfficialStartingPrice = {
@@ -90,6 +113,7 @@ export type AldarOtherProjectSourceMetadata = {
   source_order?: "api" | null;
   source_route?: string | null;
   community_name?: string | null;
+  source_phase_page_published?: boolean | null;
 };
 
 export type AldarOtherProject = AldarOtherProjectSourceMetadata & {
@@ -173,8 +197,12 @@ export function statusGroup(status: string | null): string {
 }
 
 /** Prefer a live World of Aldar explorer label for presentation only. */
-export function displayStatus(unit: Pick<AldarOtherUnit, "status" | "source_unit_status">): string | null {
-  return unit.source_unit_status ?? unit.status;
+export function isGenericGroundsAvailability(unit: Pick<AldarOtherUnit, "status" | "source_unit_status" | "source_status_is_generic">): boolean {
+  return unit.source_status_is_generic === true;
+}
+
+export function displayStatus(unit: Pick<AldarOtherUnit, "status" | "source_unit_status" | "source_status_is_generic">): string | null {
+  return isGenericGroundsAvailability(unit) ? unit.status ?? null : unit.source_unit_status ?? unit.status;
 }
 
 type StatusBreakdown = {
@@ -188,7 +216,7 @@ type StatusBreakdown = {
   total: number;
 };
 
-export function breakdown(units: Array<Pick<AldarOtherUnit, "status" | "source_unit_status">>): StatusBreakdown {
+export function breakdown(units: Array<Pick<AldarOtherUnit, "status" | "source_unit_status" | "source_status_is_generic">>): StatusBreakdown {
   const out: StatusBreakdown = {
     available: 0,
     new: 0,
@@ -395,6 +423,8 @@ export const aldarOtherRouter = router({
             const prices = b.units.map(u => u.price_aed).filter((value): value is number => typeof value === "number" && value > 0);
             return prices.length ? Math.max(...prices) : null;
           })(),
+          source_phase_page_published: b.source_phase_page_published ?? null,
+          source_route: b.source_route ?? p.source_route ?? null,
         })),
       };
     }),
@@ -420,9 +450,12 @@ export const aldarOtherRouter = router({
           source_order: p.source_order ?? null,
           source_route: p.source_route ?? null,
           community_name: p.community_name ?? null,
+          ...(p.source_phase_page_published != null ? { source_phase_page_published: p.source_phase_page_published } : {}),
         },
         slug: b.slug,
         name: b.name,
+        ...(b.source_phase_page_published != null ? { source_phase_page_published: b.source_phase_page_published } : {}),
+        ...(b.source_route != null || p.source_route != null ? { source_route: b.source_route ?? p.source_route } : {}),
         unit_count: b.unit_count,
         breakdown: breakdown(b.units),
         units: b.units,
@@ -479,6 +512,8 @@ export const aldarOtherRouter = router({
         bedrooms: string | null;
         plot_area_sqm: number | null;
         total_area_sqm: number | null;
+        source_unit_status?: string | null;
+        source_status_is_generic?: boolean | null;
       }> = [];
 
       outer: for (const p of projects) {
@@ -494,6 +529,8 @@ export const aldarOtherRouter = router({
               buildingName: b.name,
               unitName: u.unit_name,
               status: displayStatus(u),
+              source_unit_status: u.source_unit_status,
+              source_status_is_generic: u.source_status_is_generic,
               price_aed: u.price_aed,
               aldar_link: u.aldar_link,
               bedrooms: u.bedrooms,

@@ -36,6 +36,7 @@ import AreaFilterControls from "@/components/AreaFilterControls";
 import { formatArea, isWithinAreaRange, matchesAreaQuery, type AreaUnit } from "@/lib/areaSearch";
 import AldarOfficialUnitLink from "@/components/AldarOfficialUnitLink";
 import { UnitPriceMetrics } from "@/components/UnitPriceMetrics";
+import { isGroundsGenericSourceAvailability, presentationStatusLabel, operationalStatusForPresentation } from "@/lib/groundsPresentation";
 
 export type AldarOtherUnitSort = "source" | "price_asc" | "price_desc" | "area_asc" | "area_desc" | "unit";
 
@@ -109,7 +110,18 @@ function Inner() {
   );
 
   const allUnits = building.data?.units ?? [];
-  const displayStatus = (unit: typeof allUnits[number]) => unit.source_unit_status ?? unit.status;
+  const displayStatus = (unit: typeof allUnits[number]) => operationalStatusForPresentation({
+    projectSlug,
+    status: unit.status,
+    source_unit_status: unit.source_unit_status,
+    source_status_is_generic: unit.source_status_is_generic,
+  });
+  const statusLabel = (unit: typeof allUnits[number]) => presentationStatusLabel({
+    projectSlug,
+    status: unit.status,
+    source_unit_status: unit.source_unit_status,
+    source_status_is_generic: unit.source_status_is_generic,
+  });
   const sort = selectedSort ?? defaultAldarOtherUnitSort(building.data?.project.source_order);
   const sourceOrdered = building.data?.project.source_order === "api";
   const communityName = building.data?.project.community_name ?? building.data?.project.name;
@@ -195,6 +207,9 @@ function Inner() {
               </div>
               <div className="mt-4">
                 <AldarStatusPills breakdown={building.data.breakdown} size="sm" />
+                {sourceOrdered && building.data.source_phase_page_published === false && (
+                  <p className="mt-2 rounded border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-foreground">Source data published · official phase page not yet published.</p>
+                )}
                 {sourceOrdered && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     Aldar source status is separate from NAS resale availability. Official API order is retained unless you choose another sort.
@@ -314,7 +329,7 @@ function Inner() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">{u.bedrooms ? `${u.bedrooms} BR` : "—"}</td>
-                    <td className="px-4 py-3"><AldarStatusBadge status={displayStatus(u)} /></td>
+                    <td className="px-4 py-3"><AldarStatusBadge status={statusLabel(u)} />{isGroundsGenericSourceAvailability({ projectSlug, status: u.status, source_unit_status: u.source_unit_status, source_status_is_generic: u.source_status_is_generic }) && <div className="mt-1 text-xs text-muted-foreground">Raw: {u.source_unit_status}</div>}</td>
                     <td className="px-4 py-3 font-mono">{formatArea({ sqm: u.plot_area_sqm }, areaUnit)}</td>
                     <td className="px-4 py-3 font-mono">{formatArea({ sqm: u.total_area_sqm ?? u.saleable_area_sqm }, areaUnit)}</td>
                     <td className="px-4 py-3 font-semibold">AED {fmtAed(u.price_aed)}</td>
@@ -343,7 +358,7 @@ function Inner() {
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
                       <ListingBadge status={listing?.status ?? null} />
-                      <AldarStatusBadge status={displayStatus(u)} />
+                      <AldarStatusBadge status={statusLabel(u)} />
                     </div>
                   </div>
                   <div className="font-display text-2xl text-foreground leading-none">
@@ -353,6 +368,9 @@ function Inner() {
                     {u.unit_model ?? u.unit_category ?? "—"}
                     {u.bedrooms && ` · ${u.bedrooms}BR`}
                   </div>
+                  {isGroundsGenericSourceAvailability({ projectSlug, status: u.status, source_unit_status: u.source_unit_status, source_status_is_generic: u.source_status_is_generic }) && (
+                    <div className="text-[0.65rem] text-muted-foreground">Raw source label: {u.source_unit_status}</div>
+                  )}
                   <div className="mt-2 border-t border-border pt-2">
                     <div className="text-[0.62rem] font-mono uppercase tracking-[0.18em] text-muted-foreground">
                       Original price (without add-ons)

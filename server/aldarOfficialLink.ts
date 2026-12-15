@@ -7,6 +7,52 @@ const ALDAR_HOST = "world.aldar.com";
 const TIMEOUT_MS = 12_000;
 
 const CURRENT_UNIT_QUERY = "unitstate=floorplan&scheme=S1&furnished=true";
+const GROUNDS_PARENT_ROUTE = "https://world.aldar.com/uae/dubai/thegrounds";
+const GROUNDS_PHASE_ROUTES: Record<string, string> = {
+  arden1: ARDEN1_ROUTE,
+  arden2: `${GROUNDS_PARENT_ROUTE}/arden2`,
+  arden3b: `${GROUNDS_PARENT_ROUTE}/arden3b`,
+};
+
+type GroundsUnitMetadata = {
+  unit_name?: string | null;
+  aldar_link?: string | null;
+  source_exact_link?: string | null;
+  source_link_verified?: boolean;
+  source_phase_page_published?: boolean;
+};
+
+function groundsIdentity(unitName: string) {
+  const match = /^TheGrounds-(arden1|arden2|arden3b)-(TH|SV|V)-(\d{3})_(\d{2})$/i.exec(unitName.trim());
+  if (!match) return null;
+  const phase = match[1].toLowerCase();
+  const type = match[2].toUpperCase();
+  const prefix = type === "TH" ? "" : type.toLowerCase();
+  return {
+    phase,
+    type,
+    selectedUnit: `thegrounds_${phase}_${prefix}${match[3]}_${match[4]}`,
+    route: GROUNDS_PHASE_ROUTES[phase],
+  };
+}
+
+function groundsStoredExactLink(unitName: string, rawUrl: string | null | undefined) {
+  const identity = groundsIdentity(unitName);
+  if (!identity || !rawUrl) return null;
+  const project = getOtherDataset().projects.find(p => p.slug === "the-grounds");
+  const stored = project?.buildings.flatMap(b => b.units).find(u => u.unit_name === unitName) as GroundsUnitMetadata | undefined;
+  if (!stored || stored.source_link_verified !== true) return null;
+  const recorded = stored.source_exact_link ?? stored.aldar_link;
+  if (!recorded || rawUrl !== recorded) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || url.hostname !== ALDAR_HOST || url.pathname !== new URL(identity.route).pathname) return null;
+    if (url.searchParams.get("selectedUnit") !== identity.selectedUnit || Array.from(url.searchParams.keys()).some(key => key !== "selectedUnit")) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Official project explorers used only when Aldar does not publish an exact
@@ -75,10 +121,13 @@ function currentAldarUnitUrl(projectSlug: string | null | undefined, unitName: s
   const project = (projectSlug || "").trim().toLowerCase();
   const unit = unitName.trim();
   if (project === "the-grounds") {
-    const stored = getOtherDataset().projects.find(p => p.slug === "the-grounds")?.buildings
-      .flatMap(b => b.units).find(u => u.unit_name === unit);
+    const identity = groundsIdentity(unit);
+    if (!identity || identity.phase !== "arden1") return null;
     const expected = officialArdenUnitUrl(unit);
-    return stored && expected && stored.aldar_link === expected ? expected : null;
+    const stored = getOtherDataset().projects.find(p => p.slug === "the-grounds")?.buildings
+      .flatMap(b => b.units).find(u => u.unit_name === unit) as GroundsUnitMetadata | undefined;
+    const recorded = stored?.source_exact_link ?? stored?.aldar_link;
+    return stored?.source_link_verified === true && recorded === expected ? expected : null;
   }
   if (WITHDRAWN_CURRENT_UNIT_KEYS.has(`${project}:${unit.toLowerCase()}`)) return null;
   let path: string | null = null;
@@ -243,8 +292,22 @@ export function getOfficialAldarProjectFallbackUrl(
   projectSlug: string | null | undefined,
   rawUrl?: string | null,
 ) {
-  // Preserve the verified nested Arden phase instead of truncating to The Grounds.
-  if ((projectSlug ?? "").trim().toLowerCase() === "the-grounds") return ARDEN1_ROUTE;
+  // Preserve a published nested Arden phase; unpublished phases use the parent
+  // explorer because their nested route is known to return 404.
+  if ((projectSlug ?? "").trim().toLowerCase() === "the-grounds") {
+    let phase: string | null = null;
+    if (rawUrl) {
+      try {
+        const match = new URL(rawUrl).pathname.match(/\/thegrounds\/(arden1|arden2|arden3b)$/i);
+        phase = match?.[1]?.toLowerCase() ?? null;
+      } catch {
+        // Fall through to the stable parent route.
+      }
+    }
+    if (phase === "arden1" || phase === "arden2") return GROUNDS_PHASE_ROUTES[phase];
+    if (!rawUrl) return ARDEN1_ROUTE;
+    return GROUNDS_PARENT_ROUTE;
+  }
   if (rawUrl) {
     try {
       const url = new URL(rawUrl);
@@ -285,6 +348,16 @@ export function getExactOfficialAldarUnitUrl(
     } catch {
       return null;
     }
+  }
+  if ((projectSlug || "").trim().toLowerCase() === "the-grounds") {
+    const identity = groundsIdentity(unitName);
+    if (!identity) return null;
+    const project = getOtherDataset().projects.find(p => p.slug === "the-grounds");
+    const stored = project?.buildings.flatMap(b => b.units).find(u => u.unit_name === unitName) as GroundsUnitMetadata | undefined;
+    // Explicitly unpublished phases (currently Arden 3B) must never expose a
+    // fabricated nested or exact-unit URL; the handler will use the parent.
+    if (stored?.source_phase_page_published === false) return null;
+    return groundsStoredExactLink(unitName, rawUrl);
   }
   const current = currentAldarUnitUrl(projectSlug, unitName);
   if ((projectSlug || "").trim().toLowerCase() === "the-grounds" && !current) return null;

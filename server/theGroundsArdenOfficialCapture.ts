@@ -73,8 +73,8 @@ export function readArdenDetail(payload: unknown, source: SourceUnit) {
     if (detail.CurrencyIsoCode !== "AED") throw new Error("Arden detail currency is not AED.");
     return { price: publishedArdenPrice(detail.SellingPrice__c), reservation: number(body.reservationAmount), action: text(body.unitAction) };
   }
-  if (body.unitAction === "CALLBACK_ONLY" && body.currencyIsoCode === "AED") {
-    return { price: null, reservation: number(body.reservationAmount), action: "CALLBACK_ONLY" };
+  if (["CALLBACK_ONLY", "RESERVE_NOW"].includes(body.unitAction) && body.currencyIsoCode === "AED") {
+    return { price: null, reservation: number(body.reservationAmount), action: String(body.unitAction) };
   }
   throw new Error("Unrecognized Arden public detail response; do not infer a price.");
 }

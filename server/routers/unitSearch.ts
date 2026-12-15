@@ -29,6 +29,8 @@ export type SearchableUnit = {
   buildingSlug: string | null;
   dataset: "saadiyat" | "other" | "lagoons" | "reserve";
   status: string | null;
+  sourceUnitStatus?: string | null;
+  sourceStatusIsGeneric?: boolean | null;
   priceAed: number | null;
   bedrooms: string | null;
   unitType: string | null;
@@ -194,7 +196,7 @@ function loadAllUnits(): ScopedSearchableUnit[] {
         buildings: {
           slug: string;
           name: string;
-          units: { unit_name: string | null; status: string | null; source_unit_status?: string | null; price_aed: number | null; bedrooms: string | null; unit_type: string | null; plot_area_sqm?: number | null; total_area_sqm?: number | null; saleable_area_sqm?: number | null }[];
+          units: { unit_name: string | null; status: string | null; source_unit_status?: string | null; source_status_is_generic?: boolean | null; price_aed: number | null; bedrooms: string | null; unit_type: string | null; plot_area_sqm?: number | null; total_area_sqm?: number | null; saleable_area_sqm?: number | null }[];
         }[];
       }[];
     };
@@ -210,7 +212,9 @@ function loadAllUnits(): ScopedSearchableUnit[] {
             buildingName: b.name,
             buildingSlug: b.slug,
             dataset: "other",
-            status: p.slug === "the-grounds" ? u.source_unit_status ?? u.status : u.status,
+            status: p.slug === "the-grounds" && u.source_status_is_generic === true ? u.status : (p.slug === "the-grounds" ? u.source_unit_status ?? u.status : u.status),
+            sourceUnitStatus: u.source_unit_status,
+            sourceStatusIsGeneric: u.source_status_is_generic,
             priceAed: u.price_aed,
             bedrooms: u.bedrooms,
             unitType: u.unit_type,
